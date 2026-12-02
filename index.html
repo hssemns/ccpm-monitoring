@@ -148,6 +148,19 @@
     .form-container { max-width: 680px; margin: 0 auto; }
     .fg { margin-bottom: 14px; }
     .fg label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #1e293b; }
+    .fg-label-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap; margin-bottom: 5px;
+    }
+    .fg-label-row label { margin-bottom: 0; }
+    .chk-inline {
+      display: inline-flex !important; align-items: center; gap: 5px;
+      font-weight: 500 !important; font-size: 11.5px !important; color: var(--muted) !important;
+      cursor: pointer; user-select: none;
+    }
+    .chk-inline input[type="checkbox"] {
+      width: auto !important; margin: 0; cursor: pointer;
+    }
     .fg input, .fg select, .fg textarea {
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
       font-size: 13px; background: #fff;
@@ -275,7 +288,7 @@
       </div>
     </div>
 
-    <!-- VIEW 2: INTEGRATED FIELD UPDATE FORM (RINGKAS & BERTINGKAT) -->
+    <!-- VIEW 2: INTEGRATED FIELD UPDATE FORM (RINGKAS & HANYA ITEM PERLU ACTION) -->
     <div id="formView" style="display:none;">
       <div class="panel form-container">
         <div class="panel-title">
@@ -309,7 +322,13 @@
         </div>
 
         <div class="fg">
-          <label>4. Pilih Unit / Personel Terdaftar</label>
+          <div class="fg-label-row">
+            <label id="fEntitySelectLabel" for="fEntitySelect">4. Pilih Unit / Personel Perlu Tindakan</label>
+            <label class="chk-inline">
+              <input type="checkbox" id="fShowValid" onchange="populateEntityDropdown()" />
+              Tampilkan juga yang masih valid
+            </label>
+          </div>
           <select id="fEntitySelect" onchange="onFormEntityChanged()"></select>
         </div>
 
@@ -439,7 +458,7 @@
     // ========================================================================
     // KONFIGURASI KONEKSI KE GOOGLE APPS SCRIPT (WAJIB DIISI URL /exec ANDA)
     // ========================================================================
-    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbziMlSbXMTepxohu7grkCglD0IHO7g3Mfq7RSoQM0VjSewVrbGaFtvYscihAypcgw_E/exec';
+    const GAS_EXEC_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
     const ACCESS_KEY   = 'CCPM_PORTAL_VIEW_2026_OK';
 
     // Baca parameter URL GitHub Pages (?page=form atau ?contract=...)
@@ -705,36 +724,87 @@
       const normSub = normalizeParamKey(triggerParam);
       populateSubCategoryDropdown(modCode, normSub);
       updateStatusDropdown(modCode, document.getElementById('fSubCategory').value, '');
-      populateEntityDropdown();
+      populateEntityDropdown(itemId);
 
       document.getElementById('fEntitySelect').value = itemId;
       onFormEntityChanged(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function populateEntityDropdown() {
+    function getActionableEval(item, subCat) {
+      if (subCat && subCat !== 'ALL') {
+        return getItemEvalForParam(item, subCat);
+      }
+      if (item.expiry && item.expiry.code !== 'OK') {
+        return item.expiry;
+      }
+      const missingParam = (item.params || []).find(p => p.eval.code !== 'OK');
+      if (missingParam) {
+        return {
+          date: missingParam.eval.date,
+          days: missingParam.eval.days,
+          code: missingParam.eval.code,
+          label: missingParam.eval.label,
+          triggerName: missingParam.displayLabel || missingParam.name
+        };
+      }
+      return item.expiry;
+    }
+
+    function populateEntityDropdown(forcedItemId) {
       const mod = document.getElementById('fModule').value;
       const subCat = document.getElementById('fSubCategory').value;
       const q = document.getElementById('fQuickSearch').value.toLowerCase().trim();
+      const showValid = Boolean(document.getElementById('fShowValid') && document.getElementById('fShowValid').checked);
       const sel = document.getElementById('fEntitySelect');
+      const lbl = document.getElementById('fEntitySelectLabel');
 
-      const candidates = unifiedItems.filter(it => {
-        if (it.module !== mod) return false;
-        if (!q) return true;
-        return (it.title + ' ' + it.subtitle + ' ' + it.id + ' ' + (it.searchMeta || '')).toLowerCase().includes(q);
+      const candidates = [];
+      unifiedItems.forEach(it => {
+        if (it.module !== mod) return;
+
+        const ev = getActionableEval(it, subCat);
+        const isForced = forcedItemId && String(it.id) === String(forcedItemId);
+        // Sembunyikan yang statusnya masih valid (COMPLIANT / OK), kecuali dicentang "Tampilkan juga yang masih valid"
+        if (!showValid && !isForced && ev.code === 'OK') return;
+
+        if (q && !(it.title + ' ' + it.subtitle + ' ' + it.id + ' ' + (it.searchMeta || '')).toLowerCase().includes(q)) {
+          return;
+        }
+        candidates.push({ item: it, ev: ev });
       });
 
+      // Urutkan berdasarkan tingkat urgensi: EXPIRED -> WARN30 (<30h) -> NO_DATE -> OK
+      const urgencyRank = { EXPIRED: 1, WARN30: 2, NO_DATE: 3, OK: 4 };
+      candidates.sort((a, b) => {
+        const ra = urgencyRank[a.ev.code] || 9;
+        const rb = urgencyRank[b.ev.code] || 9;
+        if (ra !== rb) return ra - rb;
+        if (a.ev.days !== null && b.ev.days !== null && a.ev.days !== b.ev.days) {
+          return a.ev.days - b.ev.days;
+        }
+        return String(a.item.title).localeCompare(String(b.item.title));
+      });
+
+      if (lbl) {
+        lbl.innerText = showValid
+          ? '4. Pilih Unit / Personel Terdaftar (' + candidates.length + ' total)'
+          : '4. Pilih Unit / Personel Perlu Tindakan (' + candidates.length + ' item)';
+      }
+
       if (candidates.length === 0) {
-        sel.innerHTML = '<option value="">-- Tidak ditemukan unit/personel yang cocok --</option>';
+        const emptyMsg = q
+          ? '-- Tidak ditemukan unit/personel yang cocok dengan pencarian --'
+          : '-- Semua unit/personel pada kategori ini masih Valid (Compliant) --';
+        sel.innerHTML = '<option value="">' + emptyMsg + '</option>';
         document.getElementById('formEntityPreview').style.display = 'none';
         return;
       }
 
-      sel.innerHTML = candidates.map(c => {
-        const ev = (subCat && subCat !== 'ALL') ? getItemEvalForParam(c, subCat) : c.expiry;
+      sel.innerHTML = candidates.map(({ item: c, ev }) => {
         const tagText = (subCat && subCat !== 'ALL')
           ? (subCat + ': ' + ev.label + (ev.date !== '-' ? ' • ' + ev.date : ''))
-          : (ev.label + (ev.triggerName ? ' • ' + ev.triggerName : ''));
+          : (ev.label + (ev.triggerName ? ' • ' + ev.triggerName : '') + (ev.date !== '-' ? ' (' + ev.date + ')' : ''));
         return '<option value="' + esc(c.id) + '">' +
           esc(c.title) + ' — ' + esc(c.subtitle) + ' [' + esc(tagText) + ']' +
         '</option>';
