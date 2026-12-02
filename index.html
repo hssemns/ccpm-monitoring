@@ -227,7 +227,7 @@
     <!-- Navigasi Utama (Otomatis disembunyikan jika dibuka via ?page=form) -->
     <div class="mode-pills" id="modePills">
       <button class="mode-btn active" id="navDashBtn" onclick="switchViewMode('DASHBOARD')">&#128202; Executive Dashboard</button>
-      <button class="mode-btn" id="navFormBtn" onclick="switchViewMode('FORM')">&#9998; Form Update Lapangan (MCU / PKWT / KP / SIM / SIO / LOP / STNK-KIR)</button>
+      <button class="mode-btn" id="navFormBtn" onclick="switchViewMode('FORM')">&#9998; Form Update Lapangan</button>
     </div>
 
     <!-- VIEW 1: EXECUTIVE VISUAL DASHBOARD -->
@@ -275,7 +275,7 @@
       </div>
     </div>
 
-    <!-- VIEW 2: INTEGRATED FIELD UPDATE FORM -->
+    <!-- VIEW 2: INTEGRATED FIELD UPDATE FORM (RINGKAS & BERTINGKAT) -->
     <div id="formView" style="display:none;">
       <div class="panel form-container">
         <div class="panel-title">
@@ -287,24 +287,29 @@
 
         <div class="fg-row">
           <div class="fg">
-            <label>1. Kategori Operasional</label>
+            <label>1. Kategori</label>
             <select id="fModule" onchange="onModuleCategoryChanged()">
-              <option value="PERSONEL">Personel (MCU / PKWT)</option>
-              <option value="DRIVER">Driver (KP 36 Bln / SIM)</option>
-              <option value="OPERATOR">Crane Operator &amp; Rigger (PKWT / MCU / SIO / LOP)</option>
-              <option value="VEHICLE">Armada Vehicle (STNK / KIUR)</option>
-              <option value="SILO">Equipment &amp; SILO</option>
+              <option value="PERSONEL">Personel</option>
+              <option value="DRIVER">Driver</option>
+              <option value="OPERATOR">Operator / Rigger</option>
+              <option value="VEHICLE">Armada Vehicle</option>
+              <option value="SILO">Equipment / SILO</option>
               <option value="CERT">Sertifikasi &amp; Training</option>
             </select>
           </div>
           <div class="fg">
-            <label>2. Filter Cepat Nama / No. Polisi / Jenis Unit / Badge</label>
-            <input type="text" id="fQuickSearch" placeholder="Ketik nopol / nama / jenis unit..." oninput="populateEntityDropdown()" />
+            <label>2. Sub-Kategori (Jenis Dokumen)</label>
+            <select id="fSubCategory" onchange="onSubCategoryChanged()"></select>
           </div>
         </div>
 
         <div class="fg">
-          <label>3. Pilih Unit / Personel Terdaftar</label>
+          <label>3. Cari Nama / No. Polisi / Jenis Unit / Badge</label>
+          <input type="text" id="fQuickSearch" placeholder="Ketik nopol / nama / jenis unit untuk menyaring daftar..." oninput="populateEntityDropdown()" />
+        </div>
+
+        <div class="fg">
+          <label>4. Pilih Unit / Personel Terdaftar</label>
           <select id="fEntitySelect" onchange="onFormEntityChanged()"></select>
         </div>
 
@@ -312,18 +317,18 @@
 
         <div class="fg-row">
           <div class="fg">
-            <label>4. Status Progres Saat Ini (Otomatis Sesuai Kategori)</label>
+            <label>5. Status Progres Saat Ini</label>
             <select id="fStatus"></select>
           </div>
           <div class="fg">
-            <label>5. Target Estimasi Selesai</label>
+            <label>6. Target Estimasi Selesai</label>
             <input type="date" id="fDueDate" />
           </div>
         </div>
 
         <div class="fg-row">
           <div class="fg">
-            <label>6. Tingkat Prioritas</label>
+            <label>7. Tingkat Prioritas</label>
             <select id="fPriority">
               <option value="HIGH">HIGH (Kritis / Operasional Terhambat)</option>
               <option value="MEDIUM" selected>MEDIUM (Dalam Jadwal Perpanjangan)</option>
@@ -331,18 +336,18 @@
             </select>
           </div>
           <div class="fg">
-            <label>7. Nama Petugas / PIC Lapangan</label>
+            <label>8. Nama Petugas / PIC Lapangan</label>
             <input type="text" id="fAuthor" placeholder="Masukkan nama Anda..." />
           </div>
         </div>
 
         <div class="fg">
-          <label>8. Keterangan Progres Lapangan</label>
+          <label>9. Keterangan Progres Lapangan</label>
           <textarea id="fNote" rows="3" placeholder="Contoh: Berkas sudah diajukan, resi terlampir, estimasi terbit hari Kamis..."></textarea>
         </div>
 
         <div class="fg">
-          <label>9. Lampiran Bukti Resi / Jadwal (Opsional — Kamera atau File JPG/PNG/PDF)</label>
+          <label>10. Lampiran Bukti Resi / Jadwal (Opsional — Kamera atau File JPG/PNG/PDF)</label>
           <input type="file" id="fCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleAttachmentPicked(this, 'Kamera')" />
           <input type="file" id="fFileInput" accept="image/*,.pdf" style="display:none;" onchange="handleAttachmentPicked(this, 'File')" />
 
@@ -434,7 +439,7 @@
     // ========================================================================
     // KONFIGURASI KONEKSI KE GOOGLE APPS SCRIPT (WAJIB DIISI URL /exec ANDA)
     // ========================================================================
-    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbziMlSbXMTepxohu7grkCglD0IHO7g3Mfq7RSoQM0VjSewVrbGaFtvYscihAypcgw_E/exec';
+    const GAS_EXEC_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
     const ACCESS_KEY   = 'CCPM_PORTAL_VIEW_2026_OK';
 
     // Baca parameter URL GitHub Pages (?page=form atau ?contract=...)
@@ -452,10 +457,103 @@
     const itemMap = new Map();
     let selectedAttachmentFile = null;
 
+    // Daftar Sub-Kategori ringkas sesuai Kategori Utama
+    const SUBCATEGORIES_BY_CATEGORY = {
+      PERSONEL: [
+        { value: 'ALL',  label: 'Semua (PKWT / MCU)' },
+        { value: 'PKWT', label: 'PKWT / Kontrak Kerja' },
+        { value: 'MCU',  label: 'MCU (Medical Check Up)' }
+      ],
+      DRIVER: [
+        { value: 'ALL', label: 'Semua (KP / SIM)' },
+        { value: 'KP',  label: 'KP (Kartu Pengemudi)' },
+        { value: 'SIM', label: 'SIM (Surat Izin Mengemudi)' }
+      ],
+      OPERATOR: [
+        { value: 'ALL',  label: 'Semua (PKWT / MCU / SIO / LOP)' },
+        { value: 'SIO',  label: 'SIO (Surat Izin Operator)' },
+        { value: 'LOP',  label: 'LOP / CPI' },
+        { value: 'MCU',  label: 'MCU (Medical Check Up)' },
+        { value: 'PKWT', label: 'PKWT / Kontrak Kerja' }
+      ],
+      VEHICLE: [
+        { value: 'ALL',  label: 'Semua (STNK / KIUR)' },
+        { value: 'STNK', label: 'STNK' },
+        { value: 'KIUR', label: 'KIUR / KIR' }
+      ],
+      SILO: [
+        { value: 'SILO', label: 'SILO (Surat Izin Layak Operasi)' }
+      ],
+      CERT: [
+        { value: 'CERT', label: 'Sertifikat Kompetensi / Training' }
+      ]
+    };
+
+    // Opsi Status Progres spesifik per Kategori & Sub-Kategori
+    const STATUS_BY_SUBCATEGORY = {
+      'PERSONEL:PKWT': [
+        'PROSES PERPANJANGAN PKWT / KONTRAK',
+        'MENUNGGU TANDA TANGAN KONTRAK',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'PERSONEL:MCU': [
+        'PROSES MCU / PENJADWALAN RS',
+        'MENUNGGU HASIL FIT TO WORK (FTW)',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'DRIVER:KP': [
+        'PROSES PERPANJANGAN KP (DDC / POST TEST)',
+        'MENUNGGU TERBIT KARTU PENGEMUDI',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'DRIVER:SIM': [
+        'PROSES PERPANJANGAN SIM',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'OPERATOR:SIO': [
+        'PROSES PERPANJANGAN SIO',
+        'MENUNGGU TERBIT SERTIFIKAT SIO',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'OPERATOR:LOP': [
+        'PROSES PERPANJANGAN LOP / CPI',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'OPERATOR:MCU': [
+        'PROSES MCU / PENJADWALAN RS',
+        'MENUNGGU HASIL FIT TO WORK (FTW)',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'OPERATOR:PKWT': [
+        'PROSES PERPANJANGAN PKWT / KONTRAK',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'VEHICLE:STNK': [
+        'PROSES PERPANJANGAN STNK',
+        'MENUNGGU RESI / PENGESAHAN SAMSAT',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      'VEHICLE:KIUR': [
+        'PROSES PERPANJANGAN KIUR / KIR',
+        'UNIT STANDBY / PERBAIKAN UJI KIR',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ]
+    };
+
     const STATUS_BY_CATEGORY = {
       PERSONEL: [
+        'PROSES PKWT / KONTRAK',
         'PROSES MCU / PENJADWALAN RS',
-        'PROSES PERPANJANGAN PKWT / KONTRAK',
         'MENUNGGU HASIL FIT TO WORK (FTW)',
         'MENUNGGU VERIFIKASI PORTAL PHR',
         'SELESAI / COMPLIANT'
@@ -463,8 +561,6 @@
       DRIVER: [
         'PROSES PERPANJANGAN KP (DDC / POST TEST)',
         'PROSES PERPANJANGAN SIM',
-        'PROSES MCU / PENJADWALAN RS',
-        'PROSES PERPANJANGAN PKWT / KONTRAK',
         'MENUNGGU VERIFIKASI PORTAL PHR',
         'SELESAI / COMPLIANT'
       ],
@@ -544,9 +640,37 @@
       if (mode === 'FORM') onModuleCategoryChanged();
     }
 
-    function updateStatusDropdownByCategory(modCode, preferredValue) {
+    function normalizeParamKey(rawParam) {
+      if (!rawParam) return 'ALL';
+      const up = String(rawParam).toUpperCase();
+      if (up.includes('PKWT')) return 'PKWT';
+      if (up.includes('MCU')) return 'MCU';
+      if (up.startsWith('KP')) return 'KP';
+      if (up.includes('SIM')) return 'SIM';
+      if (up.includes('SIO')) return 'SIO';
+      if (up.includes('LOP')) return 'LOP';
+      if (up.includes('STNK')) return 'STNK';
+      if (up.includes('KIUR') || up.includes('KIR')) return 'KIUR';
+      if (up.includes('SILO')) return 'SILO';
+      if (up.includes('SERTIFIKAT') || up.includes('CERT')) return 'CERT';
+      return 'ALL';
+    }
+
+    function populateSubCategoryDropdown(modCode, preferredSub) {
+      const subSel = document.getElementById('fSubCategory');
+      const subs = SUBCATEGORIES_BY_CATEGORY[modCode] || [{ value: 'ALL', label: 'Semua' }];
+      subSel.innerHTML = subs
+        .map(s => '<option value="' + esc(s.value) + '">' + esc(s.label) + '</option>')
+        .join('');
+
+      const validMatch = subs.find(s => s.value === preferredSub);
+      subSel.value = validMatch ? validMatch.value : subs[0].value;
+    }
+
+    function updateStatusDropdown(modCode, subCat, preferredValue) {
       const statusSel = document.getElementById('fStatus');
-      const optionsList = STATUS_BY_CATEGORY[modCode] || STATUS_BY_CATEGORY.VEHICLE;
+      const key = modCode + ':' + (subCat || 'ALL');
+      const optionsList = STATUS_BY_SUBCATEGORY[key] || STATUS_BY_CATEGORY[modCode] || STATUS_BY_CATEGORY.VEHICLE;
       const finalOptions = optionsList.slice();
 
       if (preferredValue && finalOptions.indexOf(preferredValue) === -1) {
@@ -560,25 +684,37 @@
       statusSel.value = preferredValue || finalOptions[0];
     }
 
-    function onModuleCategoryChanged() {
+    function onModuleCategoryChanged(preferredSub) {
       const mod = document.getElementById('fModule').value;
-      updateStatusDropdownByCategory(mod, '');
+      populateSubCategoryDropdown(mod, preferredSub || 'ALL');
+      onSubCategoryChanged();
+    }
+
+    function onSubCategoryChanged() {
+      const mod = document.getElementById('fModule').value;
+      const subCat = document.getElementById('fSubCategory').value;
+      updateStatusDropdown(mod, subCat, '');
       populateEntityDropdown();
     }
 
-    function openFormForEntity(modCode, itemId) {
+    function openFormForEntity(modCode, itemId, triggerParam) {
       switchViewMode('FORM');
       document.getElementById('fModule').value = modCode;
       document.getElementById('fQuickSearch').value = '';
-      updateStatusDropdownByCategory(modCode, '');
+
+      const normSub = normalizeParamKey(triggerParam);
+      populateSubCategoryDropdown(modCode, normSub);
+      updateStatusDropdown(modCode, document.getElementById('fSubCategory').value, '');
       populateEntityDropdown();
+
       document.getElementById('fEntitySelect').value = itemId;
-      onFormEntityChanged();
+      onFormEntityChanged(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function populateEntityDropdown() {
       const mod = document.getElementById('fModule').value;
+      const subCat = document.getElementById('fSubCategory').value;
       const q = document.getElementById('fQuickSearch').value.toLowerCase().trim();
       const sel = document.getElementById('fEntitySelect');
 
@@ -594,31 +730,43 @@
         return;
       }
 
-      sel.innerHTML = candidates.map(c =>
-        '<option value="' + esc(c.id) + '">' +
-          esc(c.title) + ' — ' + esc(c.subtitle) + ' [' + c.expiry.label + (c.expiry.triggerName ? ' • ' + c.expiry.triggerName : '') + ']' +
-        '</option>'
-      ).join('');
+      sel.innerHTML = candidates.map(c => {
+        const ev = (subCat && subCat !== 'ALL') ? getItemEvalForParam(c, subCat) : c.expiry;
+        const tagText = (subCat && subCat !== 'ALL')
+          ? (subCat + ': ' + ev.label + (ev.date !== '-' ? ' • ' + ev.date : ''))
+          : (ev.label + (ev.triggerName ? ' • ' + ev.triggerName : ''));
+        return '<option value="' + esc(c.id) + '">' +
+          esc(c.title) + ' — ' + esc(c.subtitle) + ' [' + esc(tagText) + ']' +
+        '</option>';
+      }).join('');
 
-      onFormEntityChanged();
+      onFormEntityChanged(false);
     }
 
-    function onFormEntityChanged() {
+    function onFormEntityChanged(keepSubCatStatus) {
       const modCode = document.getElementById('fModule').value;
-      const itemId = document.getElementById('fEntitySelect').value;
+      const subCat  = document.getElementById('fSubCategory').value;
+      const itemId  = document.getElementById('fEntitySelect').value;
       const previewBox = document.getElementById('formEntityPreview');
       const existing = itemMap.get(modCode + ':' + itemId);
 
       if (!existing) {
         previewBox.style.display = 'none';
-        updateStatusDropdownByCategory(modCode, '');
+        updateStatusDropdown(modCode, subCat, '');
         return;
       }
 
       previewBox.style.display = 'block';
       let noteInfo = '';
       if (existing.note) {
-        updateStatusDropdownByCategory(modCode, existing.note.Status_Tag || '');
+        const savedStatus = existing.note.Status_Tag || '';
+        const savedParam = normalizeParamKey(savedStatus);
+        if (!keepSubCatStatus && subCat === 'ALL' && savedParam !== 'ALL') {
+          populateSubCategoryDropdown(modCode, savedParam);
+        }
+        const activeSub = document.getElementById('fSubCategory').value;
+        updateStatusDropdown(modCode, activeSub, (activeSub === 'ALL' || savedParam === activeSub) ? savedStatus : '');
+
         document.getElementById('fDueDate').value = existing.note.Due_Date || '';
         document.getElementById('fPriority').value = existing.note.Priority || 'MEDIUM';
         document.getElementById('fNote').value = existing.note.Note_Text || '';
@@ -626,7 +774,7 @@
           '<b>Status Terakhir:</b> ' + esc(existing.note.Status_Tag) + ' (' + esc(existing.note.Updated_At) + ' • ' + esc(existing.note.Updated_By) + ')' +
         '</div>';
       } else {
-        updateStatusDropdownByCategory(modCode, '');
+        updateStatusDropdown(modCode, subCat, '');
         document.getElementById('fDueDate').value = '';
         document.getElementById('fNote').value = '';
       }
@@ -694,6 +842,7 @@
       }
 
       const mod = document.getElementById('fModule').value;
+      const subCat = document.getElementById('fSubCategory').value;
       const itemId = document.getElementById('fEntitySelect').value;
       if (!itemId) {
         alert('Silakan pilih unit atau personel terlebih dahulu.');
@@ -711,6 +860,14 @@
           att = await readFileAsBase64(selectedAttachmentFile);
         }
 
+        const rawNote = document.getElementById('fNote').value.trim();
+        const subTagPrefix = (subCat && subCat !== 'ALL' && subCat !== 'SILO' && subCat !== 'CERT')
+          ? '[' + subCat + '] '
+          : '';
+        const finalNote = (subTagPrefix && !rawNote.startsWith('['))
+          ? (subTagPrefix + rawNote).trim()
+          : rawNote;
+
         const payload = {
           contractNo: CONTRACT_NO,
           moduleType: mod,
@@ -719,14 +876,13 @@
           statusTag: document.getElementById('fStatus').value,
           priority: document.getElementById('fPriority').value,
           dueDate: document.getElementById('fDueDate').value,
-          noteText: document.getElementById('fNote').value,
+          noteText: finalNote,
           updatedBy: document.getElementById('fAuthor').value || 'Petugas Lapangan',
           attachmentBase64: att ? att.base64 : '',
           attachmentName: att ? att.name : '',
           attachmentMime: att ? att.mime : ''
         };
 
-        // Menggunakan text/plain agar bebas CORS preflight di Google Apps Script
         const resp = await fetch(GAS_EXEC_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -744,7 +900,7 @@
         if (res && res.success) {
           if (item) item.note = res.note;
           clearAttachment();
-          onFormEntityChanged();
+          onFormEntityChanged(true);
           const toast = document.getElementById('formToast');
           toast.style.display = 'block';
           toast.innerText = 'Laporan untuk "' + payload.itemLabel + '" berhasil disimpan & metrik dashboard telah diperbarui.';
@@ -937,7 +1093,7 @@
       document.getElementById('syncInfo').innerText =
         'Kontrak ' + CONTRACT_NO + ' • Diperbarui: ' + new Date(payload.generatedAt).toLocaleString('id-ID') + cacheLabel;
       if (!IS_FORM_ONLY) renderVisualDashboard();
-      onModuleCategoryChanged();
+      onModuleCategoryChanged('ALL');
     }
 
     async function loadDashboard(forceRefresh) {
@@ -1251,6 +1407,8 @@
       if (paramName === 'SIM') return st.includes('SIM');
       if (paramName === 'SIO') return st.includes('SIO');
       if (paramName === 'LOP') return st.includes('LOP') || st.includes('CPI');
+      if (paramName === 'STNK') return st.includes('STNK');
+      if (paramName === 'KIUR') return st.includes('KIUR') || st.includes('KIR');
       return true;
     }
 
@@ -1363,7 +1521,7 @@
                   '<div class="feed-sub">' + esc(u.subtitle) + '</div>' +
                   renderParamPillsHtml(u.params) +
                 '</div>' +
-                '<button class="btn btn-primary btn-xs" onclick="openFormForEntity(\'' + esc(u.module) + '\', \'' + esc(u.id) + '\')">Tindak Lanjuti</button>' +
+                '<button class="btn btn-primary btn-xs" onclick="openFormForEntity(\'' + esc(u.module) + '\', \'' + esc(u.id) + '\', \'' + esc(u.expiry.triggerName) + '\')">Tindak Lanjuti</button>' +
               '</div>'
             );
           }).join('');
@@ -1384,7 +1542,7 @@
                 '</div>' +
                 renderParamPillsHtml(w.params) +
               '</div>' +
-              '<button class="btn btn-light btn-xs" onclick="openFormForEntity(\'' + esc(w.module) + '\', \'' + esc(w.id) + '\')">Update</button>' +
+              '<button class="btn btn-light btn-xs" onclick="openFormForEntity(\'' + esc(w.module) + '\', \'' + esc(w.id) + '\', \'\')">Update</button>' +
             '</div>'
           )).join('');
     }
@@ -1441,6 +1599,7 @@
           const badgeClass = ev.code === 'EXPIRED' ? 'tag-exp'
             : (ev.code === 'WARN30' ? 'tag-w30'
             : (ev.code === 'NO_DATE' ? 'tag-nodate' : 'mb-ok'));
+          const targetParam = (param !== 'ALL') ? param : (ev.triggerName || '');
           return '<tr>' +
             '<td><span class="tag tag-mod">' + esc(r.moduleLabel) + '</span></td>' +
             '<td><b>' + esc(r.title) + '</b><br/><small style="color:#64748b;">' + esc(r.subtitle) + '</small></td>' +
@@ -1453,7 +1612,7 @@
             '</td>' +
             '<td>' + (r.note ? '<span class="tag tag-wip">' + esc(r.note.Status_Tag) + '</span><br/><small>' + esc(r.note.Note_Text) + '</small>' : '<span style="color:#94a3b8;">-</span>') + '</td>' +
             '<td style="white-space:nowrap;">' +
-              '<button class="btn btn-primary btn-xs" onclick="closeModal(\'drillModal\');openFormForEntity(\'' + esc(r.module) + '\', \'' + esc(r.id) + '\')">Update Form</button> ' +
+              '<button class="btn btn-primary btn-xs" onclick="closeModal(\'drillModal\');openFormForEntity(\'' + esc(r.module) + '\', \'' + esc(r.id) + '\', \'' + esc(targetParam) + '\')">Update Form</button> ' +
               (r.docFolder ? '<button class="btn btn-teal btn-xs" onclick="previewDoc(\'' + esc(r.docFolder) + '\', \'' + esc(r.docPrefix) + '\', \'' + esc(r.title) + '\')">Dokumen</button>' : '') +
             '</td>' +
           '</tr>';
@@ -1496,7 +1655,7 @@
     if (IS_FORM_ONLY) {
       applyStandaloneFormLock();
     }
-    updateStatusDropdownByCategory(document.getElementById('fModule').value, '');
+    onModuleCategoryChanged('ALL');
     loadDashboard(false);
   </script>
 </body>
