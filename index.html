@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CCPM Executive Compliance &amp; Field Update Portal</title>
+  <style>
+    :root {
+      --navy: #0b2545;
+      --blue: #134074;
+      --teal: #0d9488;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --red: #dc2626;
+      --orange: #ea580c;
+      --green: #16a34a;
+      --indigo: #4f46e5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text); font-size: 13px;
+    }
+
+    /* Top Bar */
+    .header {
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: #fff; padding: 15px 22px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 12px;
+      box-shadow: 0 2px 10px rgba(11,37,69,0.18);
+    }
+    .header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .header .sub { font-size: 11.5px; opacity: 0.85; margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      padding: 8px 14px; border: none; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+    .btn-danger-soft { background: #fee2e2; color: #b91c1c; }
+    .btn-xs { padding: 4px 9px; font-size: 11px; border-radius: 4px; }
+
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 18px; }
+    .err-box {
+      display: none; background: #fef2f2; border: 1px solid #ef4444; color: #991b1b;
+      padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; line-height: 1.5;
+    }
+
+    /* Mode Switcher */
+    .mode-pills { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .mode-btn {
+      padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--muted);
+    }
+    .mode-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    /* Hero Visual Grid */
+    .hero-grid { display: grid; grid-template-columns: 330px 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .panel-title {
+      font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--muted); margin: 0 0 14px 0; display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Donut Chart */
+    .donut-wrap { display: flex; flex-direction: column; align-items: center; }
+    .donut-svg { width: 185px; height: 185px; transform: rotate(-90deg); }
+    .donut-center { position: relative; margin-top: -120px; margin-bottom: 54px; text-align: center; }
+    .donut-pct { font-size: 29px; font-weight: 800; color: var(--navy); line-height: 1; }
+    .donut-lbl { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+    .legend-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .legend-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; background: #f8fafc; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .legend-item:hover { background: #e2e8f0; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+    /* Stacked Bars */
+    .mod-list { display: flex; flex-direction: column; gap: 10px; }
+    .mod-row {
+      padding: 10px 14px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer;
+    }
+    .mod-row:hover { background: #f8fafc; }
+    .mod-row.sub-metric { border-left: 3px solid var(--blue); }
+    .mod-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+    .mod-name { font-weight: 700; font-size: 13px; color: var(--navy); }
+    .mod-scope { font-size: 11px; color: var(--muted); font-weight: 500; display: block; margin-top: 1px; }
+    .mod-badges { display: flex; gap: 5px; flex-wrap: wrap; font-size: 11px; font-weight: 700; }
+    .mb { padding: 2px 8px; border-radius: 99px; }
+    .mb:hover { filter: brightness(0.94); }
+    .mb-ok { background: #dcfce7; color: #15803d; }
+    .mb-prog { background: #e0e7ff; color: #3730a3; }
+    .mb-warn { background: #ffedd5; color: #c2410c; }
+    .mb-exp { background: #fee2e2; color: #b91c1c; }
+    .mb-nodate { background: #f1f5f9; color: #475569; }
+    .stacked-bar { height: 9px; background: #e2e8f0; border-radius: 99px; overflow: hidden; display: flex; }
+    .sb-ok { background: var(--green); }
+    .sb-prog { background: var(--indigo); }
+    .sb-warn { background: var(--orange); }
+    .sb-exp { background: var(--red); }
+    .sb-nodate { background: #94a3b8; }
+
+    /* Operational Feeds */
+    .ops-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .ops-grid { grid-template-columns: 1fr; } }
+    .feed-list { display: flex; flex-direction: column; gap: 9px; max-height: 430px; overflow-y: auto; }
+    .feed-card {
+      padding: 11px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .feed-card.urgent { border-left: 4px solid var(--red); background: #fffafa; }
+    .feed-card.wip { border-left: 4px solid var(--indigo); background: #f8faff; }
+    .feed-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
+    .tag-mod { background: #f1f5f9; color: #334155; }
+    .tag-exp { background: #fee2e2; color: #b91c1c; }
+    .tag-w30 { background: #ffedd5; color: #c2410c; }
+    .tag-wip { background: #e0e7ff; color: #3730a3; }
+    .tag-nodate { background: #e2e8f0; color: #334155; }
+    .tag-crit { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+
+    /* Parameter Pill List inside Detail */
+    .param-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .pp {
+      font-size: 10.5px; padding: 2px 6px; border-radius: 4px; background: #f8fafc;
+      border: 1px solid #e2e8f0; color: #334155;
+    }
+    .pp.exp { background: #fef2f2; border-color: #fecaca; color: #b91c1c; font-weight: 700; }
+    .pp.warn { background: #fff7ed; border-color: #fed7aa; color: #c2410c; font-weight: 700; }
+    .pp.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+    /* Integrated Field Form Card */
+    .form-container { max-width: 680px; margin: 0 auto; }
+    .fg { margin-bottom: 14px; }
+    .fg label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #1e293b; }
+    .fg input, .fg select, .fg textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 13px; background: #fff;
+    }
+    .fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .fg-row { grid-template-columns: 1fr; } }
+    .entity-preview {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 11px 13px; margin-bottom: 14px; font-size: 12px;
+    }
+    .success-toast {
+      display: none; background: #dcfce7; border: 1px solid #16a34a; color: #14532d;
+      padding: 12px 15px; border-radius: 8px; margin-bottom: 14px; font-weight: 600;
+    }
+
+    /* Camera & File Attachment Picker */
+    .attach-actions {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    @media (max-width: 480px) { .attach-actions { grid-template-columns: 1fr; } }
+    .attach-btn {
+      padding: 11px 14px; border-radius: 8px; border: 1.5px dashed #94a3b8;
+      background: #f8fafc; color: #0f172a; font-weight: 700; font-size: 12.5px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .attach-btn:hover { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .attach-btn.cam { border-color: #0d9488; background: #f0fdfa; color: #0f766e; }
+    .attach-btn.cam:hover { background: #ccfbf1; }
+    .attach-preview {
+      display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: #f8fafc; border: 1px solid #cbd5e1; align-items: center;
+      justify-content: space-between; gap: 10px;
+    }
+    .attach-thumb {
+      width: 46px; height: 46px; object-fit: cover; border-radius: 6px;
+      border: 1px solid #cbd5e1; display: none;
+    }
+
+    /* Drill-down Modal */
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.58);
+      align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-box {
+      background: #fff; border-radius: 12px; padding: 20px; width: 1160px;
+      max-width: 100%; max-height: 90vh; display: flex; flex-direction: column;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; color: var(--navy); }
+    .table-scroll { overflow: auto; flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 id="headerTitle">CCPM Operational &amp; Compliance Control Tower</h1>
+      <div class="sub" id="syncInfo">Menghubungkan ke database operasional...</div>
+    </div>
+    <div class="header-actions" id="headerActions">
+      <button class="btn btn-teal" id="btnDrillHeader" onclick="openDrillDown('ALL', 'ALL', 'ALL')">&#128269; Eksplorasi Data</button>
+      <button class="btn btn-ghost" id="btnCopyFormLink" onclick="copyFieldFormLink()">&#128279; Link Form PIC</button>
+      <button class="btn btn-ghost" id="btnRefresh" onclick="loadDashboard(true)">&#8635; Refresh</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="err-box" id="errBox"></div>
+
+    <!-- Navigasi Utama (Otomatis disembunyikan jika dibuka via ?page=form) -->
+    <div class="mode-pills" id="modePills">
+      <button class="mode-btn active" id="navDashBtn" onclick="switchViewMode('DASHBOARD')">&#128202; Executive Dashboard</button>
+      <button class="mode-btn" id="navFormBtn" onclick="switchViewMode('FORM')">&#9998; Form Update Lapangan (MCU / PKWT / KP / SIM / SIO / LOP / STNK-KIR)</button>
+    </div>
+
+    <!-- VIEW 1: EXECUTIVE VISUAL DASHBOARD -->
+    <div id="dashboardView">
+      <div class="hero-grid">
+        <div class="panel">
+          <div class="panel-title"><span>Indeks Kepatuhan Kontrak</span><span id="totalAssetsLbl">0 Item</span></div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" viewBox="0 0 120 120" id="donutSvg">
+              <circle cx="60" cy="60" r="48" fill="none" stroke="#e2e8f0" stroke-width="14" />
+            </svg>
+            <div class="donut-center">
+              <div class="donut-pct" id="overallPct">0%</div>
+              <div class="donut-lbl">COMPLIANCE RATE</div>
+            </div>
+            <div class="legend-grid" id="donutLegend"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Pemantauan Parameter Kritis Per Pilar Operasional</span>
+            <span style="font-size:11px;font-weight:500;">MCU (+12 Bln) • KP (+36 Bln) • LOP (+24 Bln jika Tgl Terbit)</span>
+          </div>
+          <div class="mod-list" id="moduleBars"></div>
+        </div>
+      </div>
+
+      <div class="ops-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span style="color:var(--red);">&#9888; Prioritas Tindakan Segera (Expired / &lt; 30 Hari)</span>
+            <button class="btn btn-light btn-xs" onclick="openDrillDown('ALL', 'ACTION_REQUIRED', 'ALL')">Lihat Semua</button>
+          </div>
+          <div class="feed-list" id="urgentFeed">Memuat...</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span style="color:var(--indigo);">&#9881; Sedang Dalam Proses Tindak Lanjut (WIP)</span>
+            <button class="btn btn-light btn-xs" onclick="openDrillDown('ALL', 'WIP', 'ALL')">Lihat Semua</button>
+          </div>
+          <div class="feed-list" id="wipFeed">Memuat...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: INTEGRATED FIELD UPDATE FORM -->
+    <div id="formView" style="display:none;">
+      <div class="panel form-container">
+        <div class="panel-title">
+          <span>Formulir Laporan Progres Lapangan (Real-Time Sync)</span>
+          <span style="font-size:11px;color:var(--teal);">Tercatat Otomatis ke Audit Log</span>
+        </div>
+
+        <div class="success-toast" id="formToast"></div>
+
+        <div class="fg-row">
+          <div class="fg">
+            <label>1. Kategori Operasional</label>
+            <select id="fModule" onchange="onModuleCategoryChanged()">
+              <option value="PERSONEL">Personel (MCU / PKWT)</option>
+              <option value="DRIVER">Driver (KP 36 Bln / SIM)</option>
+              <option value="OPERATOR">Crane Operator &amp; Rigger (PKWT / MCU / SIO / LOP)</option>
+              <option value="VEHICLE">Armada Vehicle (STNK / KIUR)</option>
+              <option value="SILO">Equipment &amp; SILO</option>
+              <option value="CERT">Sertifikasi &amp; Training</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>2. Filter Cepat Nama / No. Polisi / Jenis Unit / Badge</label>
+            <input type="text" id="fQuickSearch" placeholder="Ketik nopol / nama / jenis unit..." oninput="populateEntityDropdown()" />
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>3. Pilih Unit / Personel Terdaftar</label>
+          <select id="fEntitySelect" onchange="onFormEntityChanged()"></select>
+        </div>
+
+        <div class="entity-preview" id="formEntityPreview" style="display:none;"></div>
+
+        <div class="fg-row">
+          <div class="fg">
+            <label>4. Status Progres Saat Ini (Otomatis Sesuai Kategori)</label>
+            <select id="fStatus"></select>
+          </div>
+          <div class="fg">
+            <label>5. Target Estimasi Selesai</label>
+            <input type="date" id="fDueDate" />
+          </div>
+        </div>
+
+        <div class="fg-row">
+          <div class="fg">
+            <label>6. Tingkat Prioritas</label>
+            <select id="fPriority">
+              <option value="HIGH">HIGH (Kritis / Operasional Terhambat)</option>
+              <option value="MEDIUM" selected>MEDIUM (Dalam Jadwal Perpanjangan)</option>
+              <option value="LOW">LOW (Administratif)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>7. Nama Petugas / PIC Lapangan</label>
+            <input type="text" id="fAuthor" placeholder="Masukkan nama Anda..." />
+          </div>
+        </div>
+
+        <div class="fg">
+          <label>8. Keterangan Progres Lapangan</label>
+          <textarea id="fNote" rows="3" placeholder="Contoh: Berkas sudah diajukan, resi terlampir, estimasi terbit hari Kamis..."></textarea>
+        </div>
+
+        <div class="fg">
+          <label>9. Lampiran Bukti Resi / Jadwal (Opsional — Kamera atau File JPG/PNG/PDF)</label>
+          <input type="file" id="fCameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleAttachmentPicked(this, 'Kamera')" />
+          <input type="file" id="fFileInput" accept="image/*,.pdf" style="display:none;" onchange="handleAttachmentPicked(this, 'File')" />
+
+          <div class="attach-actions">
+            <button type="button" class="attach-btn cam" onclick="document.getElementById('fCameraInput').click()">
+              &#128247; Ambil Foto Kamera
+            </button>
+            <button type="button" class="attach-btn" onclick="document.getElementById('fFileInput').click()">
+              &#128193; Pilih File / Galeri / PDF
+            </button>
+          </div>
+
+          <div class="attach-preview" id="attachPreview">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <img id="attachThumb" class="attach-thumb" alt="Preview" />
+              <div style="min-width:0;">
+                <div id="attachFileName" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                <div id="attachFileMeta" style="font-size:11px;color:#64748b;"></div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-danger-soft btn-xs" onclick="clearAttachment()">Hapus &#10005;</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
+          <button class="btn btn-light" id="btnBackToDash" onclick="switchViewMode('DASHBOARD')">Kembali ke Dashboard</button>
+          <button class="btn btn-primary" id="btnSubmitForm" onclick="handleFieldFormSubmit()">&#10003; Kirim Laporan &amp; Perbarui Dashboard</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DRILL-DOWN -->
+  <div class="modal-bg" id="drillModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="drillTitle">Rincian Data Operasional</h3>
+        <button class="btn btn-light btn-xs" onclick="closeModal('drillModal')">Tutup &#10005;</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <input type="text" id="drillSearch" placeholder="Cari nama, badge, nopol, jenis unit..." oninput="renderDrillTable()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;width:230px;" />
+        <select id="drillModuleFilter" onchange="onDrillModuleChanged()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+          <option value="ALL">Semua Modul</option>
+          <option value="PERSONEL">1. Personel (MCU &amp; PKWT)</option>
+          <option value="DRIVER">2. Driver (KP &amp; SIM)</option>
+          <option value="OPERATOR">3. Crane Operator / Rigger</option>
+          <option value="VEHICLE">4. Armada Vehicle</option>
+          <option value="SILO">5. Equipment &amp; SILO</option>
+          <option value="CERT">6. Sertifikasi Training</option>
+        </select>
+        <select id="drillParamFilter" onchange="renderDrillTable()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+          <option value="ALL">Semua Parameter</option>
+          <option value="MCU">Personel: MCU</option>
+          <option value="PKWT">Personel: PKWT</option>
+          <option value="KP">Driver: KP (36 Bln)</option>
+          <option value="SIM">Driver: SIM</option>
+          <option value="SIO">Operator: SIO</option>
+          <option value="LOP">Operator: LOP</option>
+        </select>
+        <select id="drillStatusFilter" onchange="renderDrillTable()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;">
+          <option value="ALL">Semua Status</option>
+          <option value="ACTION_REQUIRED">Perlu Tindakan (Exp / &lt;30h)</option>
+          <option value="EXPIRED">Expired</option>
+          <option value="WARN30">Warning &lt; 30 Hari</option>
+          <option value="WIP">Sedang Proses Tindak Lanjut</option>
+          <option value="NO_DATE">Data Tgl Kosong</option>
+          <option value="OK">Compliant / Aktif</option>
+        </select>
+      </div>
+      <div class="table-scroll" id="drillTableBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL PREVIEW DOKUMEN -->
+  <div class="modal-bg" id="docModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="docTitle">Pratinjau Dokumen</h3>
+        <div style="display:flex;gap:8px;">
+          <a id="docOpenNewTab" href="#" target="_blank" class="btn btn-primary btn-xs">Buka Tab Baru &#8599;</a>
+          <button class="btn btn-light btn-xs" onclick="closeModal('docModal')">Tutup &#10005;</button>
+        </div>
+      </div>
+      <div id="docBody" style="height:74vh;"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // KONFIGURASI KONEKSI KE GOOGLE APPS SCRIPT (WAJIB DIISI URL /exec ANDA)
+    // ========================================================================
+    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbziMlSbXMTepxohu7grkCglD0IHO7g3Mfq7RSoQM0VjSewVrbGaFtvYscihAypcgw_E/exec';
+    const ACCESS_KEY   = 'CCPM_PORTAL_VIEW_2026_OK';
+
+    // Baca parameter URL GitHub Pages (?page=form atau ?contract=...)
+    const urlParams    = new URLSearchParams(window.location.search);
+    const CONTRACT_NO  = urlParams.get('contract') || 'SPHR00155A';
+    const INITIAL_VIEW = (urlParams.get('page') === 'form') ? 'FORM' : 'DASHBOARD';
+    const IS_FORM_ONLY = (INITIAL_VIEW === 'FORM');
+
+    // Masa berlaku standar (bulan) jika database hanya menyimpan tanggal pelaksanaan/terbit
+    const MCU_VALIDITY_MONTHS = 12;
+    const KP_VALIDITY_MONTHS  = 36;
+    const LOP_VALIDITY_MONTHS = 24;
+
+    let unifiedItems = [];
+    const itemMap = new Map();
+    let selectedAttachmentFile = null;
+
+    const STATUS_BY_CATEGORY = {
+      PERSONEL: [
+        'PROSES MCU / PENJADWALAN RS',
+        'PROSES PERPANJANGAN PKWT / KONTRAK',
+        'MENUNGGU HASIL FIT TO WORK (FTW)',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      DRIVER: [
+        'PROSES PERPANJANGAN KP (DDC / POST TEST)',
+        'PROSES PERPANJANGAN SIM',
+        'PROSES MCU / PENJADWALAN RS',
+        'PROSES PERPANJANGAN PKWT / KONTRAK',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      OPERATOR: [
+        'PROSES PERPANJANGAN SIO',
+        'PROSES PERPANJANGAN LOP / CPI',
+        'PROSES MCU / PENJADWALAN RS',
+        'PROSES PERPANJANGAN PKWT / KONTRAK',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      VEHICLE: [
+        'PROSES PERPANJANGAN STNK',
+        'PROSES PERPANJANGAN KIUR / KIR',
+        'PROSES PERPANJANGAN STNK & KIUR',
+        'UNIT STANDBY / PERBAIKAN UJI KIR',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      SILO: [
+        'PROSES RIKSA UJI SILO / PJK3',
+        'MENUNGGU TERBIT SERTIFIKAT DISNAKER',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ],
+      CERT: [
+        'PROSES PENJADWALAN TRAINING / SERTIFIKASI',
+        'MENUNGGU TERBIT SERTIFIKAT',
+        'MENUNGGU VERIFIKASI PORTAL PHR',
+        'SELESAI / COMPLIANT'
+      ]
+    };
+
+    function isGasConfigured() {
+      return GAS_EXEC_URL && GAS_EXEC_URL.indexOf('https://script.google.com/') === 0;
+    }
+
+    function applyStandaloneFormLock() {
+      if (!IS_FORM_ONLY) return;
+      document.title = 'Form Update Progres Lapangan - CCPM';
+      document.getElementById('headerTitle').innerText = 'Form Update Progres Lapangan - CCPM';
+      document.getElementById('modePills').style.display = 'none';
+      document.getElementById('dashboardView').style.display = 'none';
+      document.getElementById('formView').style.display = 'block';
+
+      const btnDrill = document.getElementById('btnDrillHeader');
+      const btnCopy  = document.getElementById('btnCopyFormLink');
+      const btnBack  = document.getElementById('btnBackToDash');
+      if (btnDrill) btnDrill.style.display = 'none';
+      if (btnCopy)  btnCopy.style.display = 'none';
+      if (btnBack)  btnBack.style.display = 'none';
+    }
+
+    function copyFieldFormLink() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      const formUrl = baseUrl + '?page=form';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(formUrl).then(() => {
+          alert('Link khusus Form PIC Lapangan berhasil disalin:\n\n' + formUrl);
+        }).catch(() => {
+          prompt('Salin link khusus Form PIC Lapangan berikut:', formUrl);
+        });
+      } else {
+        prompt('Salin link khusus Form PIC Lapangan berikut:', formUrl);
+      }
+    }
+
+    function switchViewMode(mode) {
+      if (IS_FORM_ONLY) {
+        applyStandaloneFormLock();
+        return;
+      }
+      document.getElementById('dashboardView').style.display = (mode === 'DASHBOARD') ? 'block' : 'none';
+      document.getElementById('formView').style.display = (mode === 'FORM') ? 'block' : 'none';
+      document.getElementById('navDashBtn').classList.toggle('active', mode === 'DASHBOARD');
+      document.getElementById('navFormBtn').classList.toggle('active', mode === 'FORM');
+      if (mode === 'FORM') onModuleCategoryChanged();
+    }
+
+    function updateStatusDropdownByCategory(modCode, preferredValue) {
+      const statusSel = document.getElementById('fStatus');
+      const optionsList = STATUS_BY_CATEGORY[modCode] || STATUS_BY_CATEGORY.VEHICLE;
+      const finalOptions = optionsList.slice();
+
+      if (preferredValue && finalOptions.indexOf(preferredValue) === -1) {
+        finalOptions.unshift(preferredValue);
+      }
+
+      statusSel.innerHTML = finalOptions
+        .map(opt => '<option value="' + esc(opt) + '">' + esc(opt) + '</option>')
+        .join('');
+
+      statusSel.value = preferredValue || finalOptions[0];
+    }
+
+    function onModuleCategoryChanged() {
+      const mod = document.getElementById('fModule').value;
+      updateStatusDropdownByCategory(mod, '');
+      populateEntityDropdown();
+    }
+
+    function openFormForEntity(modCode, itemId) {
+      switchViewMode('FORM');
+      document.getElementById('fModule').value = modCode;
+      document.getElementById('fQuickSearch').value = '';
+      updateStatusDropdownByCategory(modCode, '');
+      populateEntityDropdown();
+      document.getElementById('fEntitySelect').value = itemId;
+      onFormEntityChanged();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function populateEntityDropdown() {
+      const mod = document.getElementById('fModule').value;
+      const q = document.getElementById('fQuickSearch').value.toLowerCase().trim();
+      const sel = document.getElementById('fEntitySelect');
+
+      const candidates = unifiedItems.filter(it => {
+        if (it.module !== mod) return false;
+        if (!q) return true;
+        return (it.title + ' ' + it.subtitle + ' ' + it.id + ' ' + (it.searchMeta || '')).toLowerCase().includes(q);
+      });
+
+      if (candidates.length === 0) {
+        sel.innerHTML = '<option value="">-- Tidak ditemukan unit/personel yang cocok --</option>';
+        document.getElementById('formEntityPreview').style.display = 'none';
+        return;
+      }
+
+      sel.innerHTML = candidates.map(c =>
+        '<option value="' + esc(c.id) + '">' +
+          esc(c.title) + ' — ' + esc(c.subtitle) + ' [' + c.expiry.label + (c.expiry.triggerName ? ' • ' + c.expiry.triggerName : '') + ']' +
+        '</option>'
+      ).join('');
+
+      onFormEntityChanged();
+    }
+
+    function onFormEntityChanged() {
+      const modCode = document.getElementById('fModule').value;
+      const itemId = document.getElementById('fEntitySelect').value;
+      const previewBox = document.getElementById('formEntityPreview');
+      const existing = itemMap.get(modCode + ':' + itemId);
+
+      if (!existing) {
+        previewBox.style.display = 'none';
+        updateStatusDropdownByCategory(modCode, '');
+        return;
+      }
+
+      previewBox.style.display = 'block';
+      let noteInfo = '';
+      if (existing.note) {
+        updateStatusDropdownByCategory(modCode, existing.note.Status_Tag || '');
+        document.getElementById('fDueDate').value = existing.note.Due_Date || '';
+        document.getElementById('fPriority').value = existing.note.Priority || 'MEDIUM';
+        document.getElementById('fNote').value = existing.note.Note_Text || '';
+        noteInfo = '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #cbd5e1;color:#3730a3;">' +
+          '<b>Status Terakhir:</b> ' + esc(existing.note.Status_Tag) + ' (' + esc(existing.note.Updated_At) + ' • ' + esc(existing.note.Updated_By) + ')' +
+        '</div>';
+      } else {
+        updateStatusDropdownByCategory(modCode, '');
+        document.getElementById('fDueDate').value = '';
+        document.getElementById('fNote').value = '';
+      }
+
+      previewBox.innerHTML =
+        '<b>' + esc(existing.title) + '</b> <span style="color:#64748b;">(' + esc(existing.subtitle) + ')</span>' +
+        renderParamPillsHtml(existing.params) + noteInfo;
+    }
+
+    function handleAttachmentPicked(inputEl, sourceLabel) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      const file = inputEl.files[0];
+
+      if (file.size > 8 * 1024 * 1024) {
+        alert('Ukuran file maksimal 8 MB.');
+        inputEl.value = '';
+        return;
+      }
+
+      selectedAttachmentFile = file;
+      const previewBox = document.getElementById('attachPreview');
+      const thumb = document.getElementById('attachThumb');
+      const sizeKb = Math.round(file.size / 1024);
+
+      document.getElementById('attachFileName').innerText = file.name;
+      document.getElementById('attachFileMeta').innerText = 'Sumber: ' + sourceLabel + ' • Ukuran: ' + sizeKb + ' KB';
+
+      if (file.type && file.type.indexOf('image/') === 0) {
+        thumb.src = URL.createObjectURL(file);
+        thumb.style.display = 'block';
+      } else {
+        thumb.style.display = 'none';
+        thumb.src = '';
+      }
+
+      previewBox.style.display = 'flex';
+    }
+
+    function clearAttachment() {
+      selectedAttachmentFile = null;
+      document.getElementById('fCameraInput').value = '';
+      document.getElementById('fFileInput').value = '';
+      document.getElementById('attachThumb').src = '';
+      document.getElementById('attachThumb').style.display = 'none';
+      document.getElementById('attachPreview').style.display = 'none';
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const base64 = res.split(',')[1] || '';
+          resolve({ base64, mime: file.type || 'application/octet-stream', name: file.name });
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleFieldFormSubmit() {
+      if (!isGasConfigured()) {
+        alert('GAS_EXEC_URL di file index.html belum diisi.');
+        return;
+      }
+
+      const mod = document.getElementById('fModule').value;
+      const itemId = document.getElementById('fEntitySelect').value;
+      if (!itemId) {
+        alert('Silakan pilih unit atau personel terlebih dahulu.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmitForm');
+      btn.disabled = true;
+      btn.innerText = 'Menyimpan & Mengunggah...';
+
+      try {
+        const item = itemMap.get(mod + ':' + itemId);
+        let att = null;
+        if (selectedAttachmentFile) {
+          att = await readFileAsBase64(selectedAttachmentFile);
+        }
+
+        const payload = {
+          contractNo: CONTRACT_NO,
+          moduleType: mod,
+          itemId: itemId,
+          itemLabel: item ? item.title : itemId,
+          statusTag: document.getElementById('fStatus').value,
+          priority: document.getElementById('fPriority').value,
+          dueDate: document.getElementById('fDueDate').value,
+          noteText: document.getElementById('fNote').value,
+          updatedBy: document.getElementById('fAuthor').value || 'Petugas Lapangan',
+          attachmentBase64: att ? att.base64 : '',
+          attachmentName: att ? att.name : '',
+          attachmentMime: att ? att.mime : ''
+        };
+
+        // Menggunakan text/plain agar bebas CORS preflight di Google Apps Script
+        const resp = await fetch(GAS_EXEC_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'submit_field_update',
+            accessKey: ACCESS_KEY,
+            payload: payload
+          })
+        });
+
+        const res = await resp.json();
+        btn.disabled = false;
+        btn.innerHTML = '&#10003; Kirim Laporan &amp; Perbarui Dashboard';
+
+        if (res && res.success) {
+          if (item) item.note = res.note;
+          clearAttachment();
+          onFormEntityChanged();
+          const toast = document.getElementById('formToast');
+          toast.style.display = 'block';
+          toast.innerText = 'Laporan untuk "' + payload.itemLabel + '" berhasil disimpan & metrik dashboard telah diperbarui.';
+          if (!IS_FORM_ONLY) renderVisualDashboard();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          alert('Gagal menyimpan laporan: ' + ((res && res.error) || 'Respons tidak valid.'));
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.innerHTML = '&#10003; Kirim Laporan &amp; Perbarui Dashboard';
+        alert('Gagal terhubung ke server: ' + e.message);
+      }
+    }
+
+    // ========================================================================
+    // PARSER TANGGAL & RESOLUSI EXPIRED CERDAS (MCU / KP / LOP / SIO)
+    // ========================================================================
+    function parseFlexibleDate(raw) {
+      if (!raw) return null;
+      const str = String(raw).trim();
+      if (!str || str === '-' || str === 'null' || str === 'undefined') return null;
+
+      const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+
+      const dt = new Date(str);
+      return isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function addMonthsToDateStr(rawDateStr, monthsToAdd) {
+      const dt = parseFlexibleDate(rawDateStr);
+      if (!dt) return '';
+      const target = new Date(dt.getTime());
+      target.setMonth(target.getMonth() + monthsToAdd);
+      const y = target.getFullYear();
+      const m = String(target.getMonth() + 1).padStart(2, '0');
+      const d = String(target.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function evalExpiry(raw, triggerName) {
+      const dt = parseFlexibleDate(raw);
+      if (!dt) return { date: '-', days: null, code: 'NO_DATE', label: 'DATA TGL KOSONG', triggerName: triggerName || '' };
+      const today = new Date(); today.setHours(0,0,0,0); dt.setHours(0,0,0,0);
+      const days = Math.round((dt - today) / 86400000);
+      const iso = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+      if (days < 0) return { date: iso, days, code: 'EXPIRED', label: 'EXPIRED', triggerName: triggerName || '' };
+      if (days <= 30) return { date: iso, days, code: 'WARN30', label: '< 30 HARI', triggerName: triggerName || '' };
+      return { date: iso, days, code: 'OK', label: 'COMPLIANT', triggerName: triggerName || '' };
+    }
+
+    function pickField(obj, exactKeys, regexPattern) {
+      if (!obj) return '';
+      for (const k of exactKeys) {
+        if (obj[k] !== undefined && String(obj[k]).trim() !== '' && String(obj[k]).trim() !== '-') {
+          return String(obj[k]).trim();
+        }
+      }
+      if (regexPattern) {
+        for (const key of Object.keys(obj)) {
+          if (regexPattern.test(key) && String(obj[key]).trim() !== '' && String(obj[key]).trim() !== '-') {
+            return String(obj[key]).trim();
+          }
+        }
+      }
+      return '';
+    }
+
+    function pickDateField(obj, exactKeys, regexPattern) {
+      if (!obj) return '';
+      for (const k of exactKeys) {
+        if (obj[k] !== undefined && parseFlexibleDate(obj[k])) {
+          return String(obj[k]).trim();
+        }
+      }
+      if (regexPattern) {
+        for (const key of Object.keys(obj)) {
+          if (regexPattern.test(key) && parseFlexibleDate(obj[key])) {
+            return String(obj[key]).trim();
+          }
+        }
+      }
+      return '';
+    }
+
+    function resolveMcuData(obj) {
+      if (!obj) return { expDate: '', metaNote: '' };
+
+      const explicitExp = pickDateField(obj, [
+        'MCUExpDate', 'MCUValidThru', 'MCUValidThruDisp', 'MCUValidDate', 'MCUNextDate', 'NextMCUDate',
+        'FFDExpDate', 'FFDValidThru', 'FFDValidThruDisp', 'FFDValidDate', 'MedicalExpDate', 'HealthExpDate'
+      ], /(mcu|ffd|medical|kesehatan).*(exp|valid|thru|next|due|end)|(exp|valid|thru|next|due|end).*(mcu|ffd|medical|kesehatan)/i);
+
+      if (explicitExp) {
+        return { expDate: explicitExp, metaNote: '' };
+      }
+
+      const checkRaw = pickDateField(obj, [
+        'MCUDate', 'MCUDateDisp', 'LastMCUDate', 'MCUCheckDate',
+        'FFDDateDisp', 'FFDDate', 'MedicalDate', 'HealthCheckDate'
+      ], /(mcu|ffd|medical|kesehatan)/i);
+
+      if (checkRaw) {
+        return {
+          expDate: addMonthsToDateStr(checkRaw, MCU_VALIDITY_MONTHS),
+          metaNote: 'Tgl MCU: ' + checkRaw + ' (+' + MCU_VALIDITY_MONTHS + ' Bln)'
+        };
+      }
+
+      return { expDate: '', metaNote: '' };
+    }
+
+    function resolveLopData(obj) {
+      if (!obj) return { expDate: '', metaNote: '' };
+
+      const explicitExp = pickDateField(obj, [
+        'LOPValidThru', 'LopValidThru', 'LOPValidThruDisp', 'LopValidThruDisp',
+        'LOPExpDate', 'LopExpDate', 'LOPExpDateDisp', 'LOPEndDate', 'LOPValidDate',
+        'CpiValidThru', 'CPIValidThru', 'CPIExpDate', 'PermitValidThru', 'PermitExpDate', 'LicenseValidThru'
+      ], /(lop|cpi|permit|license).*(exp|valid|thru|due|end)|(exp|valid|thru|due|end).*(lop|cpi|permit|license)/i);
+
+      if (explicitExp) {
+        return { expDate: explicitExp, metaNote: '' };
+      }
+
+      const issuedRaw = pickDateField(obj, [
+        'LOPDate', 'LopDate', 'LOPDateDisp', 'LopDateDisp',
+        'LOPIssuedDate', 'LOPReleaseDate', 'LOPStartDate', 'CPIDate', 'PermitDate'
+      ], /(lop|cpi|permit)/i);
+
+      if (issuedRaw) {
+        return {
+          expDate: addMonthsToDateStr(issuedRaw, LOP_VALIDITY_MONTHS),
+          metaNote: 'Tgl Terbit LOP: ' + issuedRaw + ' (+' + LOP_VALIDITY_MONTHS + ' Bln)'
+        };
+      }
+
+      return { expDate: '', metaNote: '' };
+    }
+
+    function evaluateParameterSet(paramList) {
+      const evaluatedParams = paramList.map(p => {
+        const label = p.displayLabel || p.name;
+        const ev = evalExpiry(p.raw, label);
+        return {
+          name: p.name,
+          displayLabel: label,
+          raw: p.raw || '-',
+          metaNote: p.metaNote || '',
+          eval: ev
+        };
+      });
+
+      const validDates = evaluatedParams.filter(p => p.eval.code !== 'NO_DATE');
+      if (validDates.length === 0) {
+        return {
+          summary: { date: '-', days: null, code: 'NO_DATE', label: 'DATA TGL KOSONG', triggerName: '' },
+          params: evaluatedParams
+        };
+      }
+
+      validDates.sort((a, b) => a.eval.days - b.eval.days);
+      const mostCritical = validDates[0];
+
+      return {
+        summary: {
+          date: mostCritical.eval.date,
+          days: mostCritical.eval.days,
+          code: mostCritical.eval.code,
+          label: mostCritical.eval.label,
+          triggerName: mostCritical.displayLabel
+        },
+        params: evaluatedParams
+      };
+    }
+
+    function applyDashboardData(payload) {
+      if (!payload || !payload.success) {
+        const eb = document.getElementById('errBox');
+        eb.style.display = 'block';
+        eb.innerText = 'Gagal memuat data: ' + ((payload && payload.error) || 'Respons server kosong.');
+        return;
+      }
+      buildUnifiedModel(payload.tables || {});
+      const cacheLabel = payload.fromCache ? ' (Mode Cepat)' : ' (Live Sync)';
+      document.getElementById('syncInfo').innerText =
+        'Kontrak ' + CONTRACT_NO + ' • Diperbarui: ' + new Date(payload.generatedAt).toLocaleString('id-ID') + cacheLabel;
+      if (!IS_FORM_ONLY) renderVisualDashboard();
+      onModuleCategoryChanged();
+    }
+
+    async function loadDashboard(forceRefresh) {
+      const eb = document.getElementById('errBox');
+      if (!isGasConfigured()) {
+        eb.style.display = 'block';
+        eb.innerHTML = '<b>Konfigurasi Diperlukan:</b> Buka file <code>index.html</code> dan isi konstanta <code>GAS_EXEC_URL</code> dengan URL Web App (<code>/exec</code>) dari Google Apps Script Anda.';
+        document.getElementById('syncInfo').innerText = 'Menunggu konfigurasi GAS_EXEC_URL...';
+        return;
+      }
+
+      const btnRef = document.getElementById('btnRefresh');
+      if (btnRef) btnRef.disabled = true;
+      eb.style.display = 'none';
+      document.getElementById('syncInfo').innerText = forceRefresh
+        ? 'Menyegarkan data langsung dari Google Sheets...'
+        : 'Memuat database kontrak ' + CONTRACT_NO + '...';
+
+      try {
+        const url = GAS_EXEC_URL + '?api=data&key=' + encodeURIComponent(ACCESS_KEY) + (forceRefresh ? '&nocache=1' : '');
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const parsed = await resp.json();
+        if (btnRef) btnRef.disabled = false;
+        applyDashboardData(parsed);
+      } catch (err) {
+        if (btnRef) btnRef.disabled = false;
+        eb.style.display = 'block';
+        eb.innerHTML = '<b>Gagal memuat data dari Google Apps Script:</b> ' + esc(err.message) +
+          '<br/><small>Pastikan Web App Apps Script sudah di-deploy dengan akses <b>Who has access: Anyone</b>.</small>';
+        document.getElementById('syncInfo').innerText = 'Gagal terhubung ke server.';
+      }
+    }
+
+    function buildUnifiedModel(t) {
+      const notesMap = new Map();
+      (t.notes || []).forEach(n => notesMap.set(n.Module_Type + ':' + n.Item_ID, n));
+
+      const detailMap = new Map();
+      (t.personelDetail || []).forEach(d => {
+        const id = pickField(d, ['IDPersonel', 'PersonelId', 'ID']);
+        if (id) detailMap.set(id, d);
+      });
+
+      const personelById = new Map();
+      const personelByBadge = new Map();
+      const personelByName = new Map();
+
+      const mergedPersonelList = (t.personel || []).map((p, idx) => {
+        const id = pickField(p, ['PersonelId', 'IDPersonel', 'ID']) || String(idx + 1);
+        const m = Object.assign({}, p, detailMap.get(id) || {});
+
+        const mcuResolved = resolveMcuData(m);
+        m._mcuDate = mcuResolved.expDate;
+        m._mcuMeta = mcuResolved.metaNote;
+
+        m._pkwtDate = pickDateField(m, [
+          'PKWTExpDate', 'PKWTValidThru', 'ContractEndDate', 'ContractExpDate',
+          'EndDate', 'ContractEnd', 'PKWTDate', 'BadgeValidDateDisp', 'BadgeValid'
+        ], /(pkwt|contract.*(end|exp|valid)|enddate)/i);
+
+        personelById.set(id, m);
+        const badge = pickField(m, ['BadgeNo', 'NoBadge', 'NIK']);
+        if (badge) personelByBadge.set(badge.toUpperCase(), m);
+        const fname = pickField(m, ['FullName', 'Name']);
+        if (fname) personelByName.set(fname.toUpperCase(), m);
+
+        return { id, raw: m };
+      });
+
+      const findLinkedPersonel = (record) => {
+        const pid = pickField(record, ['IDPersonel', 'PersonelId', 'PersonelID']);
+        if (pid && personelById.has(pid)) return personelById.get(pid);
+        const badge = pickField(record, ['BadgeNo', 'NoBadge', 'NIK']);
+        if (badge && personelByBadge.has(badge.toUpperCase())) return personelByBadge.get(badge.toUpperCase());
+        const fname = pickField(record, ['FullName', 'Name', 'DriverName', 'OperatorName']);
+        if (fname && personelByName.has(fname.toUpperCase())) return personelByName.get(fname.toUpperCase());
+        return {};
+      };
+
+      unifiedItems = [];
+      itemMap.clear();
+      const register = (item) => { unifiedItems.push(item); itemMap.set(item.module + ':' + item.id, item); };
+
+      // 1. PERSONEL: Pantau MCU (+12 Bln) & PKWT
+      mergedPersonelList.forEach(({ id, raw: m }) => {
+        const evalResult = evaluateParameterSet([
+          { name: 'MCU',  raw: m._mcuDate,  displayLabel: 'MCU', metaNote: m._mcuMeta },
+          { name: 'PKWT', raw: m._pkwtDate, displayLabel: 'PKWT' }
+        ]);
+        register({
+          module: 'PERSONEL', moduleLabel: '1. Personel', id,
+          title: pickField(m, ['FullName', 'Name']) || '-',
+          subtitle: (pickField(m, ['BadgeNo']) || '-') + ' • ' + (pickField(m, ['JobTitle', 'Position']) || '-'),
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('PERSONEL:' + id) || null,
+          docFolder: 'Personel_Dokumen', docPrefix: id + '_hes_passport'
+        });
+      });
+
+      // 2. DRIVER: Pantau khusus KP (SchedulePostTestDate + 36 Bulan) & SIM
+      (t.drivers || []).forEach((d, idx) => {
+        const id = pickField(d, ['ID', 'DriverId']) || String(idx + 1);
+        const simDate = pickDateField(d, ['SIMExpDate', 'LicenseExpDate', 'LicenseValidThru', 'ValidDate'], /(sim|licen).*(valid|exp|thru|date)/i);
+
+        const postTestRaw = pickDateField(d, ['SchedulePostTestDate', 'PostTestDate', 'DDCPostTestDate', 'DDCDate'], /posttest|ddc/i);
+        const kpFromPostTest = postTestRaw ? addMonthsToDateStr(postTestRaw, KP_VALIDITY_MONTHS) : '';
+        const kpDirect = pickDateField(d, ['KPExpDate', 'KPValidThru', 'KartuPengemudiExp', 'DDCExpDate'], /(kp|kartu.*pengemudi|ddc).*(exp|valid|thru)/i);
+        const kpDate = kpFromPostTest || kpDirect;
+
+        const evalResult = evaluateParameterSet([
+          { name: 'KP',  raw: kpDate,  displayLabel: kpFromPostTest ? 'KP (36 Bln)' : 'KP', metaNote: postTestRaw ? 'Post Test: ' + postTestRaw : '' },
+          { name: 'SIM', raw: simDate, displayLabel: 'SIM' }
+        ]);
+
+        register({
+          module: 'DRIVER', moduleLabel: '2. Driver', id,
+          title: pickField(d, ['FullName', 'DriverName']) || '-',
+          subtitle: 'SIM: ' + (pickField(d, ['SIMNo']) || '-') + ' (' + (pickField(d, ['SIMType']) || '-') + ')',
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('DRIVER:' + id) || null,
+          docFolder: 'Dokumen_Driver_PDF', docPrefix: id + '_'
+        });
+      });
+
+      // 3. CRANE OPERATOR / RIGGER: Pantau PKWT, MCU (+12 Bln), SIO, & LOP (+24 Bln jika Tgl Terbit)
+      (t.operators || []).forEach((o, idx) => {
+        const id = pickField(o, ['ID', 'Id']) || String(idx + 1);
+        const linkedP = findLinkedPersonel(o);
+        const opMcu = resolveMcuData(o);
+        const opLop = resolveLopData(o);
+
+        const pkwtDate = pickDateField(o, ['PKWTExpDate', 'ContractEndDate'], /pkwt|contract/i) || linkedP._pkwtDate || '';
+        const mcuDate  = opMcu.expDate || linkedP._mcuDate || '';
+        const mcuMeta  = opMcu.metaNote || linkedP._mcuMeta || '';
+        const sioDate  = pickDateField(o, ['SioValidThru', 'SioValidThruDisp', 'SIOValidThruRigger', 'SIOExpDate', 'SIOValidDate'], /sio.*(exp|valid|thru|end)/i);
+
+        const evalResult = evaluateParameterSet([
+          { name: 'PKWT', raw: pkwtDate,       displayLabel: 'PKWT' },
+          { name: 'MCU',  raw: mcuDate,        displayLabel: 'MCU', metaNote: mcuMeta },
+          { name: 'SIO',  raw: sioDate,        displayLabel: 'SIO' },
+          { name: 'LOP',  raw: opLop.expDate,  displayLabel: 'LOP', metaNote: opLop.metaNote }
+        ]);
+
+        register({
+          module: 'OPERATOR', moduleLabel: '3. Operator / Rigger', id,
+          title: pickField(o, ['FullName', 'OperatorName']) || '-',
+          subtitle: 'SIO: ' + (pickField(o, ['SIONo']) || '-') + ' • ' + (pickField(o, ['OperatorType']) || '-'),
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('OPERATOR:' + id) || null,
+          docFolder: 'Kartu_Operator', docPrefix: 'operator_' + id + '_'
+        });
+      });
+
+      // 4. ARMADA VEHICLE: Gabungkan Vehicle & Vehicle_Detail lebih dulu, lalu deteksi Nopol & Jenis Unit secara cerdas
+      const vehDetailById = new Map();
+      const vehDetailByPlate = new Map();
+      (t.vehicleDetail || []).forEach(vd => {
+        const vid = pickField(vd, ['IdVehicle', 'VehicleId', 'ID'], /^id/i);
+        const vplate = pickField(vd, ['PoliceNo', 'NoPolisi', 'NoPol', 'PlateNo', 'PlatNo', 'NoPlat', 'VehicleNo', 'No_Polisi', 'RegistrationNo'], /(police|nopol|plat|regno)/i);
+        if (vid) vehDetailById.set(vid.toUpperCase(), vd);
+        if (vplate) vehDetailByPlate.set(vplate.replace(/\s+/g, '').toUpperCase(), vd);
+      });
+
+      const mergedVehicles = [];
+      const seenVehKeys = new Set();
+
+      (t.vehicles || []).forEach((v, idx) => {
+        const rawId = pickField(v, ['IdVehicle', 'VehicleId', 'ID'], /^id/i) || String(idx + 1);
+        const vPlateRaw = pickField(v, ['PoliceNo', 'NoPolisi', 'NoPol', 'PlateNo', 'PlatNo', 'NoPlat', 'VehicleNo', 'No_Polisi', 'RegistrationNo'], /(police|nopol|plat|regno)/i);
+        const normPlate = vPlateRaw.replace(/\s+/g, '').toUpperCase();
+
+        const detailMatch = vehDetailById.get(rawId.toUpperCase())
+          || (normPlate ? vehDetailByPlate.get(normPlate) : null)
+          || {};
+
+        const merged = Object.assign({}, detailMatch, v);
+        Object.keys(detailMatch).forEach(k => {
+          if (detailMatch[k] && (!merged[k] || merged[k] === '-')) {
+            merged[k] = detailMatch[k];
+          }
+        });
+
+        seenVehKeys.add(rawId.toUpperCase());
+        if (normPlate) seenVehKeys.add(normPlate);
+        mergedVehicles.push({ rawId, m: merged });
+      });
+
+      (t.vehicleDetail || []).forEach((vd, idx) => {
+        const rawId = pickField(vd, ['IdVehicle', 'VehicleId', 'ID'], /^id/i) || ('VD_' + (idx + 1));
+        const vPlateRaw = pickField(vd, ['PoliceNo', 'NoPolisi', 'NoPol', 'PlateNo', 'PlatNo', 'NoPlat', 'VehicleNo', 'No_Polisi', 'RegistrationNo'], /(police|nopol|plat|regno)/i);
+        const normPlate = vPlateRaw.replace(/\s+/g, '').toUpperCase();
+        if (!seenVehKeys.has(rawId.toUpperCase()) && (!normPlate || !seenVehKeys.has(normPlate))) {
+          mergedVehicles.push({ rawId, m: vd });
+        }
+      });
+
+      mergedVehicles.forEach(({ rawId, m }) => {
+        const nopol = pickField(m, [
+          'PoliceNo', 'NoPolisi', 'NoPol', 'PlateNo', 'PlatNo', 'NoPlat', 'VehicleNo', 'No_Polisi', 'RegistrationNo'
+        ], /(police|nopol|plat|regno)/i);
+
+        const unitType = pickField(m, [
+          'VehicleType', 'JenisKendaraan', 'JenisUnit', 'VehicleCategory', 'SubCategory',
+          'UnitType', 'FleetType', 'AssetType', 'Type', 'Category', 'Description', 'VehicleName'
+        ], /(vehicletype|jenis|kendaraan|unittype|fleet|asset|categ|desc)/i);
+
+        const unitModel = pickField(m, ['Model', 'Variant', 'Series', 'Specification'], /(model|variant|spec)/i);
+        const unitBrand = pickField(m, ['Brand', 'Merk', 'Make', 'Manufacturer'], /(brand|merk|make)/i);
+
+        let vehLabel = unitType || unitModel;
+        if (!vehLabel && unitBrand) {
+          vehLabel = 'Merk: ' + unitBrand;
+        } else if (!vehLabel) {
+          vehLabel = 'Unit Armada';
+        }
+
+        const displayTitle = nopol || ('Unit #' + rawId + ' (Nopol Belum Diisi)');
+        const searchKeywords = [nopol, rawId, unitType, unitModel, unitBrand].filter(Boolean).join(' ');
+
+        const stnkDate = pickDateField(m, ['STNKExpDate', 'STNKValidThru', 'STNKValidDate', 'STNKDate', 'TaxExpDate'], /stnk/i);
+        const kirDate  = pickDateField(m, ['KIRExpDate', 'KIURExpDate', 'KIRValidThru', 'KIRValidDate', 'KeuringExpDate', 'KIRDate'], /(kir|kiur|keuring|uji)/i);
+
+        const evalResult = evaluateParameterSet([
+          { name: 'STNK', raw: stnkDate, displayLabel: 'STNK' },
+          { name: 'KIUR', raw: kirDate,  displayLabel: 'KIUR' }
+        ]);
+
+        register({
+          module: 'VEHICLE', moduleLabel: '4. Armada Vehicle', id: rawId,
+          title: displayTitle,
+          subtitle: vehLabel,
+          searchMeta: searchKeywords,
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('VEHICLE:' + rawId) || (nopol ? notesMap.get('VEHICLE:' + nopol) : null) || null
+        });
+      });
+
+      // 5. EQUIPMENT & SILO
+      (t.silos || []).forEach((s, idx) => {
+        const id = pickField(s, ['IdSILO', 'ID']) || String(idx + 1);
+        const siloDate = pickDateField(s, ['SILOExpDate', 'ExpiredDate', 'ValidDate'], /(silo|exp|valid)/i);
+        const evalResult = evaluateParameterSet([{ name: 'SILO', raw: siloDate, displayLabel: 'SILO' }]);
+
+        register({
+          module: 'SILO', moduleLabel: '5. Equipment & SILO', id,
+          title: (pickField(s, ['EquipmentNo']) || '-') + ' (' + (pickField(s, ['SILONo']) || '-') + ')',
+          subtitle: (pickField(s, ['EquipmentType']) || '-') + ' • PJK3: ' + (pickField(s, ['PJK3']) || '-'),
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('SILO:' + id) || null
+        });
+      });
+
+      // 6. SERTIFIKASI TRAINING
+      (t.certifications || []).forEach((c, idx) => {
+        const id = pickField(c, ['ID']) || ((c.IDPersonel || 'C') + '_' + (idx + 1));
+        const certDate = pickDateField(c, ['ExpiredDate', 'ValidDate'], /(exp|valid)/i);
+        const evalResult = evaluateParameterSet([{ name: 'Sertifikat', raw: certDate, displayLabel: 'Sertifikat' }]);
+
+        register({
+          module: 'CERT', moduleLabel: '6. Sertifikasi', id,
+          title: pickField(c, ['FullName']) || '-',
+          subtitle: (pickField(c, ['CertificationName', 'TrainingName']) || '-') + ' (' + (pickField(c, ['CertificateNo']) || '-') + ')',
+          expiry: evalResult.summary,
+          params: evalResult.params,
+          note: notesMap.get('CERT:' + id) || null
+        });
+      });
+    }
+
+    function renderParamPillsHtml(params) {
+      if (!params || !params.length) return '';
+      return '<div class="param-pills">' + params.map(p => {
+        const cls = p.eval.code === 'EXPIRED' ? 'exp'
+          : (p.eval.code === 'WARN30' ? 'warn'
+          : (p.eval.code === 'OK' ? 'ok' : ''));
+        const tip = p.metaNote ? ' title="' + esc(p.metaNote) + '"' : '';
+        return '<span class="pp ' + cls + '"' + tip + '>' + esc(p.displayLabel || p.name) + ': ' + esc(p.eval.date) + '</span>';
+      }).join('') + '</div>';
+    }
+
+    function getItemEvalForParam(item, paramName) {
+      if (!paramName || paramName === 'ALL') return item.expiry;
+      const found = (item.params || []).find(p => p.name === paramName);
+      return found ? found.eval : item.expiry;
+    }
+
+    function getItemMetaForParam(item, paramName) {
+      if (!paramName || paramName === 'ALL') {
+        const found = (item.params || []).find(p => p.displayLabel === item.expiry.triggerName);
+        return found ? found.metaNote : '';
+      }
+      const found = (item.params || []).find(p => p.name === paramName);
+      return found ? found.metaNote : '';
+    }
+
+    function isWipForParam(note, paramName) {
+      if (!note || !note.Status_Tag) return false;
+      const st = String(note.Status_Tag).toUpperCase();
+      if (st === 'BELUM DITINDAKLANJUTI' || st === 'SELESAI / COMPLIANT') return false;
+      if (!paramName || paramName === 'ALL') return true;
+      if (st.includes('VERIFIKASI PORTAL')) return true;
+      if (paramName === 'MCU') return st.includes('MCU') || st.includes('FIT TO WORK');
+      if (paramName === 'PKWT') return st.includes('PKWT') || st.includes('KONTRAK');
+      if (paramName === 'KP') return st.includes('KP');
+      if (paramName === 'SIM') return st.includes('SIM');
+      if (paramName === 'SIO') return st.includes('SIO');
+      if (paramName === 'LOP') return st.includes('LOP') || st.includes('CPI');
+      return true;
+    }
+
+    function classifyItem(item, paramName) {
+      if (isWipForParam(item.note, paramName)) return 'WIP';
+      const ev = getItemEvalForParam(item, paramName);
+      if (ev.code === 'EXPIRED') return 'EXPIRED';
+      if (ev.code === 'WARN30') return 'WARN30';
+      if (ev.code === 'NO_DATE') return 'NO_DATE';
+      return 'OK';
+    }
+
+    function renderVisualDashboard() {
+      const counts = { OK: 0, WIP: 0, WARN30: 0, EXPIRED: 0, NO_DATE: 0 };
+      unifiedItems.forEach(it => { counts[classifyItem(it, 'ALL')]++; });
+
+      const verifiedTotal = (counts.OK + counts.WIP + counts.WARN30 + counts.EXPIRED) || 1;
+      const compliantPct = Math.round(((counts.OK + counts.WIP) / verifiedTotal) * 100);
+      document.getElementById('totalAssetsLbl').innerText = unifiedItems.length + ' Total Entitas';
+      document.getElementById('overallPct').innerText = compliantPct + '%';
+
+      const total = unifiedItems.length || 1;
+      const C = 2 * Math.PI * 48;
+      const segments = [
+        { key: 'OK', label: 'Compliant', val: counts.OK, color: '#16a34a' },
+        { key: 'WIP', label: 'Sedang Diproses', val: counts.WIP, color: '#4f46e5' },
+        { key: 'WARN30', label: 'Warning < 30h', val: counts.WARN30, color: '#ea580c' },
+        { key: 'EXPIRED', label: 'Expired', val: counts.EXPIRED, color: '#dc2626' },
+        { key: 'NO_DATE', label: 'Tgl Belum Ada', val: counts.NO_DATE, color: '#94a3b8' }
+      ];
+
+      let offset = 0;
+      const circles = segments.map(s => {
+        const len = (s.val / total) * C;
+        const el = '<circle cx="60" cy="60" r="48" fill="none" stroke="' + s.color + '" stroke-width="14" stroke-dasharray="' + len + ' ' + C + '" stroke-dashoffset="-' + offset + '" />';
+        offset += len;
+        return el;
+      }).join('');
+      document.getElementById('donutSvg').innerHTML = '<circle cx="60" cy="60" r="48" fill="none" stroke="#e2e8f0" stroke-width="14" />' + circles;
+
+      document.getElementById('donutLegend').innerHTML = segments.map(s =>
+        '<div class="legend-item" onclick="openDrillDown(\'ALL\', \'' + (s.key === 'WARN30' ? 'ACTION_REQUIRED' : s.key) + '\', \'ALL\')">' +
+          '<span><span class="dot" style="background:' + s.color + '"></span>' + s.label + '</span>' +
+          '<b>' + s.val + '</b>' +
+        '</div>'
+      ).join('');
+
+      const modDefs = [
+        { code: 'PERSONEL', param: 'MCU',  isSub: true,  name: '1A. Personel — MCU', scope: 'Pantauan Khusus: Masa Berlaku MCU (Tanggal Pelaksanaan + 12 Bulan)' },
+        { code: 'PERSONEL', param: 'PKWT', isSub: true,  name: '1B. Personel — PKWT', scope: 'Pantauan Khusus: Masa Berlaku Kontrak Kerja (PKWT)' },
+        { code: 'DRIVER',   param: 'KP',   isSub: true,  name: '2A. Driver — Kartu Pengemudi (KP)', scope: 'Pantauan Khusus: KP (SchedulePostTestDate + 36 Bulan)' },
+        { code: 'DRIVER',   param: 'SIM',  isSub: true,  name: '2B. Driver — SIM', scope: 'Pantauan Khusus: Masa Berlaku Surat Izin Mengemudi (SIM)' },
+        { code: 'OPERATOR', param: 'ALL',  isSub: false, name: '3. Crane Operator & Rigger', scope: 'Pantauan: PKWT, MCU (+12 Bln), SIO, & LOP (+24 Bln)' },
+        { code: 'VEHICLE',  param: 'ALL',  isSub: false, name: '4. Armada Vehicle', scope: 'Pantauan: STNK & KIUR / KIR' },
+        { code: 'SILO',     param: 'ALL',  isSub: false, name: '5. Equipment & SILO', scope: 'Pantauan: Masa Berlaku SILO' },
+        { code: 'CERT',     param: 'ALL',  isSub: false, name: '6. Sertifikasi & Training', scope: 'Pantauan: Sertifikat Kompetensi' }
+      ];
+
+      document.getElementById('moduleBars').innerHTML = modDefs.map(m => {
+        const subset = unifiedItems.filter(i => i.module === m.code);
+        const st = { OK: 0, WIP: 0, WARN30: 0, EXPIRED: 0, NO_DATE: 0 };
+        subset.forEach(i => st[classifyItem(i, m.param)]++);
+        const t = subset.length || 1;
+
+        const badgeClick = (statusFilter) =>
+          'event.stopPropagation();openDrillDown(\'' + m.code + '\', \'' + statusFilter + '\', \'' + m.param + '\')';
+
+        return (
+          '<div class="mod-row' + (m.isSub ? ' sub-metric' : '') + '" onclick="openDrillDown(\'' + m.code + '\', \'ALL\', \'' + m.param + '\')">' +
+            '<div class="mod-top">' +
+              '<div>' +
+                '<span class="mod-name">' + m.name + ' (' + subset.length + ')</span>' +
+                '<span class="mod-scope">' + m.scope + '</span>' +
+              '</div>' +
+              '<div class="mod-badges">' +
+                '<span class="mb mb-ok" onclick="' + badgeClick('OK') + '">OK: ' + st.OK + '</span>' +
+                (st.WIP > 0 ? '<span class="mb mb-prog" onclick="' + badgeClick('WIP') + '">Proses: ' + st.WIP + '</span>' : '') +
+                (st.WARN30 > 0 ? '<span class="mb mb-warn" onclick="' + badgeClick('WARN30') + '">&lt;30h: ' + st.WARN30 + '</span>' : '') +
+                (st.EXPIRED > 0 ? '<span class="mb mb-exp" onclick="' + badgeClick('EXPIRED') + '">Exp: ' + st.EXPIRED + '</span>' : '') +
+                (st.NO_DATE > 0 ? '<span class="mb mb-nodate" onclick="' + badgeClick('NO_DATE') + '">Tgl Kosong: ' + st.NO_DATE + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="stacked-bar">' +
+              '<div class="sb-ok" style="width:' + (st.OK / t * 100) + '%"></div>' +
+              '<div class="sb-prog" style="width:' + (st.WIP / t * 100) + '%"></div>' +
+              '<div class="sb-warn" style="width:' + (st.WARN30 / t * 100) + '%"></div>' +
+              '<div class="sb-exp" style="width:' + (st.EXPIRED / t * 100) + '%"></div>' +
+              '<div class="sb-nodate" style="width:' + (st.NO_DATE / t * 100) + '%"></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      const urgents = unifiedItems.filter(i => {
+        const c = classifyItem(i, 'ALL');
+        return c === 'EXPIRED' || c === 'WARN30';
+      }).sort((a, b) => (a.expiry.days || 0) - (b.expiry.days || 0)).slice(0, 30);
+
+      document.getElementById('urgentFeed').innerHTML = urgents.length === 0
+        ? '<div style="padding:20px;color:#16a34a;font-weight:600;">&#10003; Tidak ada item kritis yang belum ditindaklanjuti.</div>'
+        : urgents.map(u => {
+            const isExp = u.expiry.code === 'EXPIRED';
+            return (
+              '<div class="feed-card urgent">' +
+                '<div class="feed-main">' +
+                  '<span class="tag tag-mod">' + esc(u.moduleLabel) + '</span> ' +
+                  (u.expiry.triggerName ? '<span class="tag tag-crit">Pemicu: ' + esc(u.expiry.triggerName) + '</span> ' : '') +
+                  '<span class="tag ' + (isExp ? 'tag-exp' : 'tag-w30') + '">' + u.expiry.label + ' (' + u.expiry.date + ')</span><br/>' +
+                  '<b>' + esc(u.title) + '</b>' +
+                  '<div class="feed-sub">' + esc(u.subtitle) + '</div>' +
+                  renderParamPillsHtml(u.params) +
+                '</div>' +
+                '<button class="btn btn-primary btn-xs" onclick="openFormForEntity(\'' + esc(u.module) + '\', \'' + esc(u.id) + '\')">Tindak Lanjuti</button>' +
+              '</div>'
+            );
+          }).join('');
+
+      const wips = unifiedItems.filter(i => classifyItem(i, 'ALL') === 'WIP');
+      document.getElementById('wipFeed').innerHTML = wips.length === 0
+        ? '<div style="padding:20px;color:#64748b;">Belum ada item yang ditandai sedang dalam proses perpanjangan.</div>'
+        : wips.map(w => (
+            '<div class="feed-card wip">' +
+              '<div class="feed-main">' +
+                '<span class="tag tag-mod">' + esc(w.moduleLabel) + '</span> ' +
+                '<span class="tag tag-wip">' + esc(w.note.Status_Tag) + '</span><br/>' +
+                '<b>' + esc(w.title) + '</b>' +
+                '<div class="feed-sub">' + esc(w.note.Note_Text || w.subtitle) +
+                  (w.note.Due_Date ? ' • Target: <b>' + esc(w.note.Due_Date) + '</b>' : '') +
+                  ' (PIC: ' + esc(w.note.Updated_By) + ')' +
+                  (w.note.Evidence_URL ? ' • <a href="' + esc(w.note.Evidence_URL) + '" target="_blank">Lihat Bukti</a>' : '') +
+                '</div>' +
+                renderParamPillsHtml(w.params) +
+              '</div>' +
+              '<button class="btn btn-light btn-xs" onclick="openFormForEntity(\'' + esc(w.module) + '\', \'' + esc(w.id) + '\')">Update</button>' +
+            '</div>'
+          )).join('');
+    }
+
+    function openDrillDown(modCode, statusCode, paramName) {
+      document.getElementById('drillModuleFilter').value = modCode || 'ALL';
+      document.getElementById('drillStatusFilter').value = statusCode || 'ALL';
+      document.getElementById('drillParamFilter').value = paramName || 'ALL';
+      document.getElementById('drillSearch').value = '';
+      renderDrillTable();
+      document.getElementById('drillModal').style.display = 'flex';
+    }
+
+    function onDrillModuleChanged() {
+      const mod = document.getElementById('drillModuleFilter').value;
+      const paramSel = document.getElementById('drillParamFilter');
+      if (mod !== 'PERSONEL' && mod !== 'DRIVER' && mod !== 'OPERATOR' && mod !== 'ALL') {
+        paramSel.value = 'ALL';
+      }
+      renderDrillTable();
+    }
+
+    function renderDrillTable() {
+      const mod = document.getElementById('drillModuleFilter').value;
+      const param = document.getElementById('drillParamFilter').value;
+      const st = document.getElementById('drillStatusFilter').value;
+      const q = document.getElementById('drillSearch').value.toLowerCase().trim();
+
+      const rows = unifiedItems.filter(it => {
+        if (mod !== 'ALL' && it.module !== mod) return false;
+        if (param !== 'ALL' && !(it.params || []).some(p => p.name === param)) return false;
+
+        const cls = classifyItem(it, param);
+        if (st === 'ACTION_REQUIRED' && cls !== 'EXPIRED' && cls !== 'WARN30') return false;
+        if (st === 'EXPIRED' && cls !== 'EXPIRED') return false;
+        if (st === 'WARN30' && cls !== 'WARN30') return false;
+        if (st === 'WIP' && cls !== 'WIP') return false;
+        if (st === 'NO_DATE' && cls !== 'NO_DATE') return false;
+        if (st === 'OK' && cls !== 'OK') return false;
+        if (q && !(it.title + ' ' + it.subtitle + ' ' + it.id + ' ' + (it.searchMeta || '')).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const shown = rows.slice(0, 150);
+      const paramInfo = param !== 'ALL' ? ' • Parameter: ' + param : '';
+      document.getElementById('drillTitle').innerText =
+        'Rincian Operasional (' + shown.length + ' dari ' + rows.length + ' data' + paramInfo + ')';
+
+      document.getElementById('drillTableBody').innerHTML =
+        '<table><thead><tr><th>Modul</th><th>Entitas</th><th>Rincian Durasi Dokumen</th><th>' + (param !== 'ALL' ? 'Status ' + esc(param) : 'Paling Kritis / Terdekat') + '</th><th>Status Progres</th><th>Aksi</th></tr></thead><tbody>' +
+        shown.map(r => {
+          const ev = getItemEvalForParam(r, param);
+          const metaNote = getItemMetaForParam(r, param);
+          const badgeClass = ev.code === 'EXPIRED' ? 'tag-exp'
+            : (ev.code === 'WARN30' ? 'tag-w30'
+            : (ev.code === 'NO_DATE' ? 'tag-nodate' : 'mb-ok'));
+          return '<tr>' +
+            '<td><span class="tag tag-mod">' + esc(r.moduleLabel) + '</span></td>' +
+            '<td><b>' + esc(r.title) + '</b><br/><small style="color:#64748b;">' + esc(r.subtitle) + '</small></td>' +
+            '<td>' + renderParamPillsHtml(r.params) + '</td>' +
+            '<td>' +
+              (ev.triggerName ? '<span class="tag tag-crit">' + esc(ev.triggerName) + '</span> ' : '') +
+              '<b>' + ev.date + '</b>' +
+              (metaNote ? '<br/><small style="color:#64748b;">' + esc(metaNote) + '</small>' : '') +
+              '<br/><span class="tag ' + badgeClass + '">' + ev.label + '</span>' +
+            '</td>' +
+            '<td>' + (r.note ? '<span class="tag tag-wip">' + esc(r.note.Status_Tag) + '</span><br/><small>' + esc(r.note.Note_Text) + '</small>' : '<span style="color:#94a3b8;">-</span>') + '</td>' +
+            '<td style="white-space:nowrap;">' +
+              '<button class="btn btn-primary btn-xs" onclick="closeModal(\'drillModal\');openFormForEntity(\'' + esc(r.module) + '\', \'' + esc(r.id) + '\')">Update Form</button> ' +
+              (r.docFolder ? '<button class="btn btn-teal btn-xs" onclick="previewDoc(\'' + esc(r.docFolder) + '\', \'' + esc(r.docPrefix) + '\', \'' + esc(r.title) + '\')">Dokumen</button>' : '') +
+            '</td>' +
+          '</tr>';
+        }).join('') + '</tbody></table>';
+    }
+
+    async function previewDoc(folder, prefix, title) {
+      const directViewUrl = GAS_EXEC_URL + '?view=doc&key=' + encodeURIComponent(ACCESS_KEY) +
+        '&folder=' + encodeURIComponent(folder) + '&prefix=' + encodeURIComponent(prefix);
+
+      document.getElementById('docTitle').innerText = 'Dokumen: ' + title;
+      document.getElementById('docOpenNewTab').href = directViewUrl;
+      document.getElementById('docBody').innerHTML = '<div style="padding:20px;color:#64748b;">Mengambil dokumen dari Google Drive...</div>';
+      document.getElementById('docModal').style.display = 'flex';
+
+      try {
+        const apiUrl = GAS_EXEC_URL + '?api=doc&key=' + encodeURIComponent(ACCESS_KEY) +
+          '&folder=' + encodeURIComponent(folder) + '&prefix=' + encodeURIComponent(prefix);
+        const resp = await fetch(apiUrl);
+        const data = await resp.json();
+        if (data && data.success && data.html) {
+          const blob = new Blob([data.html], { type: 'text/html' });
+          document.getElementById('docBody').innerHTML =
+            '<iframe src="' + URL.createObjectURL(blob) + '" style="width:100%;height:100%;border:0;"></iframe>';
+        } else {
+          document.getElementById('docBody').innerHTML =
+            '<div style="padding:20px;color:#b91c1c;">Gagal memuat dokumen: ' + esc((data && data.error) || 'Tidak ditemukan') + '</div>';
+        }
+      } catch (err) {
+        document.getElementById('docBody').innerHTML =
+          '<iframe src="' + directViewUrl + '" style="width:100%;height:100%;border:0;"></iframe>';
+      }
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    if (IS_FORM_ONLY) {
+      applyStandaloneFormLock();
+    }
+    updateStatusDropdownByCategory(document.getElementById('fModule').value, '');
+    loadDashboard(false);
+  </script>
+</body>
+</html>
